@@ -2,9 +2,8 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
 import App from './App.vue'
-import router from './router'
+import router from './router/index.js'
 
-// CRITICAL: Make sure this path points exactly to your tailwind file!
 import './index.css'
 
 const app = createApp(App)

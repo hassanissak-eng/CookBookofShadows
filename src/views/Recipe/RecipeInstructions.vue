@@ -5,7 +5,11 @@
       <h3 class="text-xl font-extrabold text-gilded tracking-tight">Ritual Incantations</h3>
     </div>
 
-    <div v-if="formattedInstructions.length" class="space-y-4 max-w-3xl">
+    <div v-if="loading" class="text-gray-400 animate-pulse text-sm">
+      <span>🔮</span> Unrolling the ancient text blocks...
+    </div>
+
+    <div v-else-if="formattedInstructions.length" class="space-y-4 max-w-3xl">
       <div 
         v-for="(step, index) in formattedInstructions" 
         :key="index" 
@@ -30,11 +34,10 @@
 <script>
 export default {
   name: 'RecipeInstructions',
-  props: {
-    // This receives the fetched meal object automatically from the RecipeLayout parent
-    recipe: {
-      type: Object,
-      required: true
+  data() {
+    return {
+      recipe: null,   // Fetching and saving the recipe data locally here
+      loading: false
     }
   },
   computed: {
@@ -50,6 +53,38 @@ export default {
           // If the string doesn't end with punctuation, append a clean period
           return /[.,\/#!$%\^&\*;:{}=\-_`~()]$/.test(step) ? step : step + '.'
         })
+    }
+  },
+  methods: {
+    async fetchRecipeDetails() {
+      const id = this.$route.params.id
+      if (!id) return
+
+      this.loading = true
+      try {
+        const response = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${id}`)
+        const data = await response.json()
+        if (data.meals && data.meals.length > 0) {
+          this.recipe = data.meals[0]
+        } else {
+          this.recipe = null
+        }
+      } catch (error) {
+        console.error("Failed to read recipe detail records:", error)
+        this.recipe = null
+      } finally {
+        this.loading = false
+      }
+    }
+  },
+  mounted() {
+    this.fetchRecipeDetails()
+  },
+  watch: {
+    '$route.params.id': {
+      handler() {
+        this.fetchRecipeDetails()
+      }
     }
   }
 }

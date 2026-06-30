@@ -5,7 +5,11 @@
       <h3 class="text-xl font-extrabold text-gilded tracking-tight">Required Reagents</h3>
     </div>
 
-    <div v-if="parsedIngredients.length" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-3xl">
+    <div v-if="loading" class="text-gray-400 animate-pulse text-sm">
+      <span>🔮</span> Scouring the archive for alchemical reagents...
+    </div>
+
+    <div v-else-if="parsedIngredients.length" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-3xl">
       <div 
         v-for="(item, index) in parsedIngredients" 
         :key="index"
@@ -40,10 +44,10 @@
 <script>
 export default {
   name: 'RecipeIngredients',
-  props: {
-    recipe: {
-      type: Object,
-      required: true
+  data() {
+    return {
+      recipe: null,   // Fetching and saving the recipe locally here
+      loading: false
     }
   },
   computed: {
@@ -65,6 +69,39 @@ export default {
       }
       
       return ingredientsList
+    }
+  },
+  methods: {
+    async fetchRecipeDetails() {
+      const id = this.$route.params.id
+      if (!id) return
+
+      this.loading = true
+      try {
+        const response = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${id}`)
+        const data = await response.json()
+        if (data.meals && data.meals.length > 0) {
+          this.recipe = data.meals[0]
+        } else {
+          this.recipe = null
+        }
+      } catch (error) {
+        console.error("Failed to read recipe detail records:", error)
+        this.recipe = null
+      } finally {
+        this.loading = false
+      }
+    }
+  },
+  mounted() {
+    this.fetchRecipeDetails()
+  },
+  watch: {
+    // Ensures components re-render cleanly when swapping tabs or recipe pages
+    '$route.params.id': {
+      handler() {
+        this.fetchRecipeDetails()
+      }
     }
   }
 }
